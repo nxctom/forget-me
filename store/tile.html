@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Promo tile</title>
+<style>
+  html, body { margin: 0; width: 440px; height: 280px; overflow: hidden; background: #000; color: #fff; font: 15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 0 36px; box-sizing: border-box;
+    background: radial-gradient(circle, #1f1f1f 1px, transparent 1.4px) 0 0 / 10px 10px, #000; }
+  .logo svg { display: block; height: 40px; width: auto; }
+  .dot-on { fill: #fff; } .me { fill: #d71921; }
+  p { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+  p em { font-style: normal; color: #d71921; }
+</style></head>
+<body>
+  <div class="logo" id="logo"></div>
+  <p>Auto delete cookies<br><em>when you close a tab.</em></p>
+  <script type="module">
+    import { dotSVG, dotMatrix } from "../dotfont.js";
+    const svg = dotSVG("FORGET ME", { pitch: 5 });
+    const from = dotMatrix("FORGET ME").cols[7][0];
+    for (const c of svg.querySelectorAll("circle")) if ((c.getAttribute("cx") - 2.5) / 5 >= from) c.classList.add("me");
+    document.getElementById("logo").append(svg);
+  </script>
+</body></html>
