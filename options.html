@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forget Me</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="brand-left">
+        <div id="logo" class="logo"></div>
+        <span class="power-hint" id="powerHint"></span>
+      </div>
+      <div class="power">
+        <canvas class="sparks" id="sparks" width="200" height="200" aria-hidden="true"></canvas>
+        <button type="button" id="enabled" class="power-btn" aria-pressed="true" aria-label="Auto-wipe">
+          <canvas id="powerIcon" width="44" height="44"></canvas>
+        </button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#sites" data-tab="sites">Sites</a>
+      <a href="#settings" data-tab="settings">Settings</a>
+      <a href="#guide" data-tab="guide">Guide</a>
+      <a href="#backup" data-tab="backup">Backup</a>
+      <a href="#diagnostics" data-tab="diagnostics">Diagnostics</a>
+      <a href="#about" data-tab="about">About</a>
+    </nav>
+  </header>
+
+  <div id="permWarn" class="card warn" hidden>
+    <div class="label">Missing access</div>
+    <p>Without access to all sites nothing can be wiped. Set <b>Site access → On all sites</b>.</p>
+    <div class="actions plain"><button class="btn primary" data-open="extension">Open extension details</button></div>
+  </div>
+
+  <div id="exitWarn" class="card warn" hidden>
+    <div class="label">Browser deletes site data on exit</div>
+    <p>This also wipes whitelisted sites. Switch On-device site data to <b>Allow sites to save data</b>.</p>
+    <div class="actions plain"><button class="btn primary" data-open="siteData">Open site data settings</button></div>
+  </div>
+
+  <!-- ===== Settings ===== -->
+  <main id="tab-settings" class="tab" hidden>
+    <section class="card">
+      <div class="label">What to wipe</div>
+      <label class="opt"><span><b>Cookies</b><small>Sign-ins and trackers</small></span><span class="switch"><input type="checkbox" data-wipe="cookies"><span></span></span></label>
+      <label class="opt"><span><b>Site storage</b><small>localStorage, IndexedDB, service workers</small></span><span class="switch"><input type="checkbox" data-wipe="storage"><span></span></span></label>
+      <label class="opt"><span><b>Cache</b><small>Cached images and files</small></span><span class="switch"><input type="checkbox" data-wipe="cache"><span></span></span></label>
+    </section>
+
+    <section class="card">
+      <div class="label">Behavior</div>
+      <label class="opt"><span><b>Wipe a site when</b><small>Whitelisted sites are never wiped.</small></span>
+        <select id="wipeOn" aria-label="Wipe a site when">
+          <option value="both">Tab or browser closes</option>
+          <option value="tab">Tab closes</option>
+          <option value="browser">Browser closes</option>
+        </select>
+      </label>
+      <label class="opt" id="rowDelay"><span><b>Wipe after</b><small>How long after you close a site's tab. Open the site again before then and nothing is wiped.</small></span>
+        <select id="closeDelaySec" aria-label="Wipe after">
+          <option value="2">2 s</option>
+          <option value="30">30 s</option>
+          <option value="120">2 min</option>
+        </select>
+      </label>
+      <label class="opt" id="rowQuit"><span><b>When the browser closes, wipe</b><small id="quitNote"></small></span>
+        <select id="quitTabs" aria-label="When the browser closes, wipe">
+          <option value="closed">Closed tabs only</option>
+          <option value="all">All tabs</option>
+        </select>
+      </label>
+      <div class="opt shortcut"><span><b>Keyboard shortcut</b><small>Whitelist or forget the current site</small></span>
+        <span class="row tight"><span class="kbd"></span><button class="btn" type="button">Change</button></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label head">Browser setup</div>
+      <p class="card-note">If the browser wipes site data by itself, it wipes your whitelisted sites too.</p>
+      <div class="browser-checks"></div>
+    </section>
+  </main>
+
+  <!-- ===== Sites ===== -->
+  <main id="tab-sites" class="tab" hidden>
+    <section class="stats">
+      <div class="card stat">
+        <div id="statSites" class="digits"></div>
+        <div class="label">Sites wiped</div>
+        <div class="since" id="statSince"></div>
+      </div>
+      <div class="card stat">
+        <div id="statCookies" class="digits"></div>
+        <div class="label">Cookies wiped</div>
+        <div class="since" id="statSince2"></div>
+      </div>
+    </section>
+
+    <section class="card keep-editor">
+      <div class="row head list-head">
+        <div class="label">Whitelisted sites <span class="count" id="keepCount"></span></div>
+        <button class="btn primary add-open" type="button">+ Add site</button>
+      </div>
+      <ul class="list"></ul>
+    </section>
+
+    <section class="card">
+      <div class="opt first"><span><b>Clean up now</b><small>Wipe every closed site that isn't whitelisted</small></span>
+        <button class="btn" id="sweep" type="button">Clean up</button>
+      </div>
+    </section>
+
+    <div id="pending" class="pending" hidden></div>
+  </main>
+
+  <!-- ===== Backup ===== -->
+  <main id="tab-backup" class="tab" hidden>
+    <section class="card">
+      <div class="label">Backup</div>
+      <div class="opt"><span><b>Export</b><small>Settings and whitelisted sites, as a JSON file</small></span>
+        <button class="btn" id="export" type="button">Export</button>
+      </div>
+      <div class="opt"><span><b>Import</b><small>Replaces current settings and whitelisted sites</small></span>
+        <button class="btn" id="import" type="button">Import</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Diagnostics ===== -->
+  <main id="tab-diagnostics" class="tab" hidden>
+    <section class="card">
+      <div class="row head">
+        <div>
+          <div class="label">Event log</div>
+          <small class="muted note">Last 200 events, stored only on this device.</small>
+        </div>
+        <div class="btns">
+          <button class="btn" id="copyLog">Copy</button>
+          <button class="btn" id="clearLog">Clear</button>
+        </div>
+      </div>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <!-- ===== Guide ===== -->
+  <main id="tab-guide" class="tab" hidden>
+    <section class="card step">
+      <div class="num" data-n="01"></div>
+      <div class="shead">
+        <h2>Check your browser</h2>
+        <p>If the browser wipes site data by itself, it wipes your whitelisted sites too. Check these three settings.</p>
+      </div>
+      <div class="sbody">
+        <div class="browser-checks"></div>
+      </div>
+    </section>
+
+    <section class="card step">
+      <div class="num" data-n="02"></div>
+      <div class="shead">
+        <h2>Pin the icon</h2>
+        <p>Puzzle icon next to the address bar → pin <b>Forget Me</b>.</p>
+      </div>
+      <div class="sbody">
+        <ul class="legend">
+          <li><canvas data-icon="forget" width="32" height="32"></canvas><span><b>Red</b> Wiped when closed</span></li>
+          <li><canvas data-icon="keep" width="32" height="32"></canvas><span><b>Green</b> Whitelisted</span></li>
+          <li><canvas data-icon="off" width="32" height="32"></canvas><span><b>Paused</b> Auto-wipe is off</span></li>
+          <li><canvas data-icon="none" width="32" height="32"></canvas><span><b>Ring</b> Not a website</span></li>
+        </ul>
+        <div class="opt shortcut compact"><span><b>Shortcut</b><small>Same as clicking the icon</small></span>
+          <span class="row tight"><span class="kbd"></span><button class="btn" type="button">Change</button></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card step">
+      <div class="num" data-n="03"></div>
+      <div class="shead">
+        <h2>Whitelist your sites</h2>
+        <p>Sites you want to stay signed in to. You can add more later with the icon.</p>
+      </div>
+      <div class="sbody keep-editor">
+        <ul class="list"></ul>
+        <div class="actions"><button class="btn primary add-open" type="button">Add site</button></div>
+      </div>
+    </section>
+
+    <section class="card step">
+      <div class="num" data-n="04"></div>
+      <div class="shead">
+        <h2>Good to know</h2>
+        <p>Follows your settings.</p>
+      </div>
+      <div class="sbody">
+        <ul class="how" id="how"></ul>
+      </div>
+    </section>
+
+    <div class="finish">
+      <a class="btn primary" href="#sites">Done</a>
+    </div>
+  </main>
+
+  <!-- ===== About ===== -->
+  <main id="tab-about" class="tab" hidden>
+    <section class="card">
+      <div class="label">About</div>
+      <p class="about">Forget Me cleans up after you. When you close a site, its cookies and saved data are deleted, so next time it doesn't know who you are.</p>
+      <p class="about">Want to stay signed in somewhere? Add the site to your whitelist: click the icon while you're on it.</p>
+      <div class="opt"><span><b>Version</b></span><span class="kbd" id="ver"></span></div>
+      <div class="opt"><span><b>Data</b><small>Everything stays in this browser. Nothing is sent anywhere.</small></span></div>
+      <div class="opt"><span><b>Like it?</b><small>A rating in the store helps others find Forget Me</small></span>
+        <button class="btn" id="rateGo" type="button">Rate it</button>
+      </div>
+    </section>
+  </main>
+
+  <template id="checksTpl">
+    <div class="checks">
+      <div class="check" data-check="access">
+        <span class="state"></span>
+        <span class="txt"><b>Site access: On all sites</b><small></small></span>
+        <button class="btn" type="button" data-open="extension">Open</button>
+      </div>
+      <div class="check" data-check="siteData">
+        <span class="state"></span>
+        <span class="txt"><b>On-device site data: Allow</b><small></small></span>
+        <button class="btn" type="button" data-open="siteData">Open</button>
+      </div>
+      <div class="check manual">
+        <span class="state">?</span>
+        <span class="txt"><b>Delete on exit: untick Cookies</b><small>Can't be checked automatically.</small></span>
+        <button class="btn" type="button" data-open="clear">Open</button>
+      </div>
+    </div>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden><span class="led"></span><span id="toastText"></span></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
