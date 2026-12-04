@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store frame</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; background: #000; color: #fff;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: grid; grid-template-columns: 440px 1fr; align-items: center; gap: 40px; padding: 0 64px; box-sizing: border-box;
+    background: radial-gradient(circle, #1f1f1f 1px, transparent 1.4px) 0 0 / 12px 12px, #000; }
+  .copy { display: flex; flex-direction: column; gap: 22px; }
+  .kicker { font: 600 13px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; color: #8c8c8c; display: flex; align-items: center; gap: 10px; }
+  .kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #d71921; }
+  h1 { margin: 0; font-size: 46px; line-height: 1.08; letter-spacing: -.02em; font-weight: 700; }
+  h1 em { font-style: normal; color: #d71921; }
+  p { margin: 0; color: #a6a6a6; font-size: 18px; max-width: 34ch; }
+  .shot { justify-self: center; max-height: 700px; max-width: 100%; border-radius: 22px; border: 1px solid #2a2a2a;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="kicker" id="k"></div>
+    <h1 id="h"></h1>
+    <p id="p"></p>
+  </div>
+  <img class="shot" id="img" alt="">
+  <script>
+    const q = new URLSearchParams(location.search);
+    document.getElementById("k").textContent = q.get("k");
+    document.getElementById("h").innerHTML = q.get("h"); // trusted local input (em highlight)
+    document.getElementById("p").textContent = q.get("p");
+    document.getElementById("img").src = q.get("img");
+  </script>
+</body>
+</html>

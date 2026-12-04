@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Forget Me – Auto Delete Cookies on Tab Close",
-  "version": "2.12.0",
+  "version": "1.0.0",
   "description": "Auto delete cookies and site data when you close a tab or the browser. Whitelist sites to stay signed in. Like Brave's Forget Me.",
   "minimum_chrome_version": "120",
   "permissions": [

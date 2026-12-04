@@ -1,22 +1,22 @@
 // Sample data for previewing the extension pages outside the extension (development only).
 const now = Date.now();
 const state = {
-  version: "2.12.0",
+  version: "1.0.0",
   allUrls: true,
-  clearsOnExit: true,
+  clearsOnExit: false,
   settings: {
     enabled: true,
-    keep: ["github.com", "raindrop.io", "reddit.com"],
+    keep: ["github.com", "notion.so", "reddit.com", "wikipedia.org"],
     wipe: { cookies: true, storage: true, cache: true },
     wipeOn: "both",
     closeDelaySec: 2,
     forgetOnQuit: false,
   },
   stats: { sites: 1234, cookies: 238598, since: now - 86400000 * 12 },
-  shortcut: "",
+  shortcut: "Alt+Shift+F",
   pending: { "seznam.cz": { due: now + 24000 } },
   log: [
-    { t: now - 90000, ev: "service worker start", version: "2.12.0" },
+    { t: now - 90000, ev: "service worker start", version: "1.0.0" },
     { t: now - 60000, ev: "scheduled", site: "seznam.cz", in: "30 s", trigger: "left for google.com" },
     { t: now - 40000, ev: "tab closed", site: "google.com", note: "site still has other tabs" },
     { t: now - 20000, ev: "scheduled", site: "imdb.com", in: "2 s", trigger: "site closed" },
