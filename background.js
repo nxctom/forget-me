@@ -1,4 +1,5 @@
 import {
+  isKept, siteOf,
   VERSION, serial, getSettings, saveSettings, normalizeList, siteOfUrl, openSites, wipesOnTabClose, wipesOnStartup,
   log, clearLog, addStats, recordOrigin, wipeSites, closedSites, browserClearsOnExit,
 } from "./lib.js";
@@ -57,7 +58,7 @@ function arm(st) {
 
 function schedule(st, site, delay, reason, settings) {
   if (!settings.enabled) return log("skipped", { site, why: "auto-wipe is off", trigger: reason });
-  if (settings.keep.includes(site)) return log("skipped", { site, why: "remembered site", trigger: reason });
+  if (isKept(site, settings.keep)) return log("skipped", { site, why: "remembered site", trigger: reason });
   const now = Date.now();
   st.pending[site] = { due: now + delay, at: now, reason };
   log("scheduled", { site, in: `${Math.round(delay / 1000)} s`, trigger: reason });
@@ -99,7 +100,7 @@ function processDue() {
       delete st.pending[site];
       let why = null;
       if (!settings.enabled) why = "auto-wipe is off";
-      else if (settings.keep.includes(site)) why = "remembered site";
+      else if (isKept(site, settings.keep)) why = "remembered site";
       else if (open.has(site)) why = "site is still open";
       else if ((st.seen[site] || 0) > p.at) why = "site was opened again";
       if (why) log("skipped", { site, why });
@@ -129,12 +130,26 @@ function processDue() {
 // "allow" rule switches the guard off; session rules vanish on restart, so the guard is back on next start.
 // Once the startup cleanup is done, the override goes in again.
 
+// The whitelist plus the linked sites (youtube.com, google.<country>…) the browser holds cookies for.
+async function guardDomains(keep) {
+  const out = new Set(keep);
+  const extra = ["youtube.com", "live.com", "microsoft.com", "microsoftonline.com", "office.com", "outlook.com"];
+  try {
+    for (const c of await chrome.cookies.getAll({})) extra.push(siteOf(c.domain));
+  } catch {
+    /* ignore */
+  }
+  for (const s of extra) if (isKept(s, keep)) out.add(s);
+  return [...out];
+}
+
 async function syncGuard(settings) {
   settings = settings || (await getSettings());
   const add = [];
   if (settings.enabled && wipesOnStartup(settings) && settings.forgetOnQuit) {
     const condition = { resourceTypes: ALL_TYPES };
-    if (settings.keep.length) condition.excludedRequestDomains = settings.keep;
+    const domains = await guardDomains(settings.keep);
+    if (domains.length) condition.excludedRequestDomains = domains;
     add.push({
       id: GUARD_RULE,
       priority: 1,
@@ -218,6 +233,7 @@ function iconState(url, settings) {
   if (!site) return { state: "none", title: "Forget Me – nothing to wipe here" };
   if (!settings.enabled) return { state: "off", title: `${site} – auto-wipe is off` };
   if (settings.keep.includes(site)) return { state: "keep", title: `${site} – whitelisted (click to forget)` };
+  if (isKept(site, settings.keep)) return { state: "keep", title: `${site} – kept with a linked whitelisted site` };
   return { state: "forget", title: `${site} – wiped when closed (click to remember)` };
 }
 
@@ -550,3 +566,26 @@ withState(async (st) => {
   arm(st);
 });
 processDue();
+
+// ---------- Diagnostics: whitelisted cookies that disappear ----------
+// Logs (grouped per site, after a short pause) when a whitelisted site loses cookies, with the browser's
+// reason: "explicit" = deleted by an extension or the browser, "expired_overwrite" = the site itself
+// signed you out, "evicted" = too many cookies. Plain rotations ("overwrite") are ignored.
+const lost = {};
+let lostTimer = null;
+chrome.cookies.onChanged.addListener(async ({ removed, cookie, cause }) => {
+  if (!removed || cause === "overwrite") return;
+  const site = siteOf(cookie.domain);
+  if (!isKept(site, (await getSettings()).keep)) return;
+  const k = `${site}|${cause}`;
+  const e = (lost[k] = lost[k] || { site, cause, count: 0, names: new Set() });
+  e.count++;
+  e.names.add(cookie.name);
+  clearTimeout(lostTimer);
+  lostTimer = setTimeout(() => {
+    for (const [key, v] of Object.entries(lost)) {
+      delete lost[key];
+      log("whitelisted cookies removed", { site: v.site, cause: v.cause, count: v.count, names: [...v.names].slice(0, 8).join(", ") });
+    }
+  }, 1500);
+});

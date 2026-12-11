@@ -56,6 +56,24 @@ export function siteOf(host) {
   return p.slice(-2).join(".");
 }
 
+// Sites that share one sign-in. Whitelisting one of them keeps the whole group, because wiping
+// any member (e.g. youtube.com or a country domain like google.ch) can end the shared session.
+const LINKED = [
+  (s) => s === "youtube.com" || /^google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(s),
+  (s) => ["live.com", "microsoft.com", "microsoftonline.com", "office.com", "outlook.com"].includes(s),
+];
+
+function groupOf(site) {
+  return LINKED.findIndex((t) => t(site));
+}
+
+// Is the site whitelisted, directly or through a linked site?
+export function isKept(site, keep) {
+  if (keep.includes(site)) return true;
+  const g = groupOf(site);
+  return g >= 0 && keep.some((k) => groupOf(k) === g);
+}
+
 export function parseUrl(url) {
   try {
     const u = new URL(url);
@@ -233,13 +251,12 @@ export async function wipeSites(sites, settings) {
 // Sites we hold data for (cookies or visited origins) that are neither open nor remembered.
 // open: sites to protect (default: every open tab); extra: sites to include even without known data.
 export async function closedSites(settings, open, extra = []) {
-  const keep = new Set(settings.keep);
   open = open || (await openSites());
   const known = new Set(extra);
   for (const c of await allCookies()) for (const s of cookieSites(c)) if (s) known.add(s);
   const { origins = {} } = await chrome.storage.local.get("origins");
   for (const s of Object.keys(origins)) known.add(s);
-  return [...known].filter((s) => !keep.has(s) && !open.has(s)).sort();
+  return [...known].filter((s) => !isKept(s, settings.keep) && !open.has(s)).sort();
 }
 
 // ---------- Browser deleting site data on exit ----------
