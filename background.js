@@ -1,5 +1,5 @@
 import {
-  isKept, siteOf,
+  isKept, siteOf, wiping,
   VERSION, serial, getSettings, saveSettings, normalizeList, siteOfUrl, openSites, wipesOnTabClose, wipesOnStartup,
   log, clearLog, addStats, recordOrigin, wipeSites, closedSites, browserClearsOnExit,
 } from "./lib.js";
@@ -133,7 +133,7 @@ function processDue() {
 // The whitelist plus the linked sites (youtube.com, google.<country>…) the browser holds cookies for.
 async function guardDomains(keep) {
   const out = new Set(keep);
-  const extra = ["youtube.com", "live.com", "microsoft.com", "microsoftonline.com", "office.com", "outlook.com"];
+  const extra = ["youtube.com", "live.com", "microsoft.com", "microsoftonline.com", "office.com", "outlook.com", "chatgpt.com", "openai.com"];
   try {
     for (const c of await chrome.cookies.getAll({})) extra.push(siteOf(c.domain));
   } catch {
@@ -567,25 +567,26 @@ withState(async (st) => {
 });
 processDue();
 
-// ---------- Diagnostics: whitelisted cookies that disappear ----------
-// Logs (grouped per site, after a short pause) when a whitelisted site loses cookies, with the browser's
-// reason: "explicit" = deleted by an extension or the browser, "expired_overwrite" = the site itself
-// signed you out, "evicted" = too many cookies. Plain rotations ("overwrite") are ignored.
+// ---------- Diagnostics: whitelisted cookies that get deleted ----------
+// Logs (grouped per site) when a whitelisted site's own cookies are deleted, and by whom: Forget Me (a wipe was
+// running) or the browser / another extension. Expiry, sites updating their own cookies and third-party
+// partitioned cookies (wiped with the site they were embedded in) are normal and not logged.
 const lost = {};
 let lostTimer = null;
 chrome.cookies.onChanged.addListener(async ({ removed, cookie, cause }) => {
-  if (!removed || cause === "overwrite") return;
+  if (!removed || cookie.partitionKey || !["explicit", "evicted"].includes(cause)) return;
   const site = siteOf(cookie.domain);
   if (!isKept(site, (await getSettings()).keep)) return;
-  const k = `${site}|${cause}`;
-  const e = (lost[k] = lost[k] || { site, cause, count: 0, names: new Set() });
+  const by = cause === "evicted" ? "browser (too many cookies)" : wiping.now ? "Forget Me" : "browser or another extension";
+  const k = `${site}|${by}`;
+  const e = (lost[k] = lost[k] || { site, by, count: 0, names: new Set() });
   e.count++;
   e.names.add(cookie.name);
   clearTimeout(lostTimer);
   lostTimer = setTimeout(() => {
     for (const [key, v] of Object.entries(lost)) {
       delete lost[key];
-      log("whitelisted cookies removed", { site: v.site, cause: v.cause, count: v.count, names: [...v.names].slice(0, 8).join(", ") });
+      log("whitelisted cookies deleted", { site: v.site, by: v.by, count: v.count, names: [...v.names].slice(0, 8).join(", ") });
     }
   }, 1500);
 });

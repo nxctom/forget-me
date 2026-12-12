@@ -61,6 +61,7 @@ export function siteOf(host) {
 const LINKED = [
   (s) => s === "youtube.com" || /^google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(s),
   (s) => ["live.com", "microsoft.com", "microsoftonline.com", "office.com", "outlook.com"].includes(s),
+  (s) => ["chatgpt.com", "openai.com"].includes(s),
 ];
 
 function groupOf(site) {
@@ -217,7 +218,19 @@ function dataTypes(wipe) {
 }
 
 // Wipes the data of the given sites (no open-tab or whitelist checks).
+// True while Forget Me itself is deleting data (used to tell who removed a cookie).
+export const wiping = { now: 0 };
+
 export async function wipeSites(sites, settings) {
+  wiping.now++;
+  try {
+    return await wipeSitesNow(sites, settings);
+  } finally {
+    setTimeout(() => wiping.now--, 800);
+  }
+}
+
+async function wipeSitesNow(sites, settings) {
   const target = new Set(sites);
   const res = {};
   for (const s of sites) res[s] = { cookies: 0, origins: 0 };
